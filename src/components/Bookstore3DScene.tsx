@@ -1028,7 +1028,7 @@ export const Bookstore3DScene: React.FC<Bookstore3DSceneProps> = ({
                     onClick={onSignIn}
                     className="min-h-[40px] inline-flex items-center gap-1 px-3 py-2 text-xs font-medium border border-amber-700/50 text-amber-900 dark:text-amber-300 rounded-lg whitespace-nowrap cursor-pointer"
                   >
-                    <Crown className="w-3.5 h-3.5" />
+                    <UserRound className="w-3.5 h-3.5" />
                     المالك
                   </button>
                 )}
