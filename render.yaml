@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: al-madar
+    runtime: node
+    plan: free
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_SUPABASE_URL
+        value: https://wkpasyychfdfrvrpejvo.supabase.co
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_9ax9fTjAiJLM588KfEQBvw_InEaoYJS
+      - key: GEMINI_API_KEY
+        sync: false
