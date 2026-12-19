@@ -194,14 +194,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               مرحباً بك في دار المدار
             </h3>
             <p className="text-sm text-stone-600 dark:text-stone-400 max-w-md mx-auto mb-6 leading-relaxed">
-              سجّل الدخول بحساب Google لتخصيص صورة البروفايل الخاصة بك، وكتابة تعليقات على الكتب، والتواصل المباشر في الدردشة الخاصة، ومتابعة طلباتك.
+              سجّل الدخول عبر رابط آمن يُرسل إلى بريدك الإلكتروني لتخصيص ملفك، وكتابة التعليقات، والتواصل ومتابعة طلباتك.
             </p>
             <button
               type="button"
               onClick={onSignIn}
               className="px-6 py-3 text-sm font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg hover:bg-amber-800 transition-colors cursor-pointer"
             >
-              تسجيل الدخول عبر Google
+              تسجيل الدخول عبر البريد الإلكتروني
             </button>
           </div>
         ) : (
