@@ -11,11 +11,6 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
-
 interface ChatTurnInput {
   role: 'user' | 'assistant';
   text: string;
@@ -127,6 +122,10 @@ ${catalogContext}`;
     };
 
     try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
       const stream = await ai.interactions.create({
         model: 'gemini-helium',
         input: historyPrompt,
