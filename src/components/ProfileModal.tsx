@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookPlus, Camera, Check, Crown, LogOut, Package, User as UserIcon, X } from 'lucide-react';
+import { BookPlus, Camera, Check, LogOut, Package, User as UserIcon, X } from 'lucide-react';
 import { STUDIO_AVATARS } from '../data/books';
 import {
   fetchUserOrders,
@@ -170,10 +170,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         <div className="sticky top-0 z-10 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F7F5F0]/95 dark:bg-[#161513]/95 border-b border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-2">
             <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
-              {user?.role === 'admin' ? 'حساب مالك المتجر والمشرف العام' : 'حساب القارئ والملف الشخصي'}
+              حسابك وملفك الشخصي
             </h2>
             {user?.role === 'admin' && (
-              <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <UserIcon className="w-4 h-4 text-stone-500 shrink-0" />
             )}
           </div>
           <button
@@ -229,7 +229,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
-                  {user.role === 'admin' ? 'إدارة الطلبات' : 'طلباتي'} ({orders.length})
+                  الطلبات ({orders.length})
                 </button>
               </div>
 
@@ -362,7 +362,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
                 <div className="text-xs text-stone-500 dark:text-stone-400">
                   البريد المسجل (خاص بك فقط): <span className="font-mono-tabular">{user.email}</span>
-                  {user.role === 'admin' && ' · صلاحية مالك المتجر'}
+                  
                 </div>
 
                 {errorMsg && (
