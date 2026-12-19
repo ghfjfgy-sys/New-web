@@ -8,7 +8,7 @@ import {
   BookPlus,
   ChevronDown,
   ChevronUp,
-  Crown,
+  UserRound,
   Eye,
   EyeOff,
   Layers,
@@ -781,7 +781,7 @@ export const Bookstore3DScene: React.FC<Bookstore3DSceneProps> = ({
                 <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
                   {isAdmin
                     ? 'قاعة العرض جاهزة لنشر كتابك الأول'
-                    : 'معرض الكتاب المباشر مع المالك'}
+                    : 'معرض الكتاب التفاعلي'}
                 </h2>
                 <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
                   {isAdmin
@@ -816,8 +816,8 @@ export const Bookstore3DScene: React.FC<Bookstore3DSceneProps> = ({
                           onClick={onSignIn}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-amber-700/50 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg cursor-pointer"
                         >
-                          <Crown className="w-3.5 h-3.5" />
-                          دخول المالك
+                          <UserRound className="w-3.5 h-3.5" />
+                          تسجيل الدخول
                         </button>
                       )}
                     </>
@@ -997,7 +997,7 @@ export const Bookstore3DScene: React.FC<Bookstore3DSceneProps> = ({
               دار المدار · مجلد العرض التفاعلي
             </p>
             <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate">
-              {isAdmin ? 'جاهز لنشر أول كتاب' : 'تواصل مع المالك أو سجّل دخولك'}
+              {isAdmin ? 'جاهز لنشر أول كتاب' : 'اكتشف الإصدارات وسجّل دخولك'}
             </h2>
           </div>
           <div className="flex items-center gap-2 shrink-0">
