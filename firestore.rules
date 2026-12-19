@@ -1,0 +1,423 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Health check document for startup connectivity verification
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // =========================================================================
+    // Primitive Helpers
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email.lower() == 'nasmeimad@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.photoURL is string && data.photoURL.size() <= 32000
+        && data.role in ['customer', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'bio', 'favoriteGenre', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'bio', 'favoriteGenre', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.photoURL is string && data.photoURL.size() <= 32000
+        && data.bio is string && data.bio.size() <= 240
+        && data.favoriteGenre is string && data.favoriteGenre.size() <= 50
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPalette(p) {
+      return p is map
+        && p.keys().hasAll(['coverHex', 'spineHex', 'accentHex', 'endpaperHex', 'ribbonHex', 'motif'])
+        && p.keys().hasOnly(['coverHex', 'spineHex', 'accentHex', 'endpaperHex', 'ribbonHex', 'motif'])
+        && p.coverHex is string && p.coverHex.size() == 7
+        && p.spineHex is string && p.spineHex.size() == 7
+        && p.accentHex is string && p.accentHex.size() == 7
+        && p.endpaperHex is string && p.endpaperHex.size() == 7
+        && p.ribbonHex is string && p.ribbonHex.size() == 7
+        && p.motif in ['astrolabe', 'arch', 'waves', 'rosette', 'grid', 'compass', 'prism', 'calligraphy'];
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'id', 'titleAr', 'titleEn', 'authorAr', 'authorEn', 'category',
+          'price', 'pages', 'year', 'isbn', 'bindingLabel', 'coverImage',
+          'synopsisAr', 'excerptAr', 'chapters', 'palette', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'titleAr', 'titleEn', 'authorAr', 'authorEn', 'category',
+          'price', 'pages', 'year', 'isbn', 'bindingLabel', 'coverImage',
+          'synopsisAr', 'excerptAr', 'chapters', 'palette', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 140
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && data.authorAr is string && data.authorAr.size() >= 1 && data.authorAr.size() <= 100
+        && data.authorEn is string && data.authorEn.size() <= 100
+        && data.category in ['فلسفة وعلوم', 'عمارة وتصميم', 'أدب وتاريخ', 'ذكاء اصطناعي']
+        && data.price is number && data.price > 0 && data.price <= 50000
+        && data.pages is int && data.pages >= 1 && data.pages <= 10000
+        && data.year is int && data.year >= 1900 && data.year <= 2100
+        && data.isbn is string && data.isbn.size() <= 40
+        && data.bindingLabel is string && data.bindingLabel.size() >= 1 && data.bindingLabel.size() <= 80
+        && data.coverImage is string && data.coverImage.size() <= 220000
+        && data.synopsisAr is string && data.synopsisAr.size() >= 1 && data.synopsisAr.size() <= 1200
+        && data.excerptAr is string && data.excerptAr.size() <= 600
+        && data.chapters is list && data.chapters.size() >= 1 && data.chapters.size() <= 24 && data.chapters[0] is string && data.chapters[0].size() <= 140
+        && isValidPalette(data.palette)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['bookId', 'authorId', 'authorName', 'authorPhoto', 'rating', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['bookId', 'authorId', 'authorName', 'authorPhoto', 'authorRole', 'rating', 'body', 'createdAt', 'updatedAt'])
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 64 && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorPhoto is string && data.authorPhoto.size() <= 32000
+        && (!('authorRole' in data) || (data.authorRole in ['customer', 'admin'] && (data.authorRole == 'customer' || isAdmin())))
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['customerId', 'customerName', 'customerPhoto', 'lastMessage', 'unreadByAdmin', 'unreadByCustomer', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'customerName', 'customerPhoto', 'lastMessage', 'unreadByAdmin', 'unreadByCustomer', 'createdAt', 'updatedAt'])
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.customerPhoto is string && data.customerPhoto.size() <= 32000
+        && data.lastMessage is string && data.lastMessage.size() <= 500
+        && data.unreadByAdmin is bool
+        && data.unreadByCustomer is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'senderRole', 'text', 'bookRefId', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'senderName', 'senderRole', 'text', 'bookRefId', 'createdAt'])
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderRole in ['customer', 'admin']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.bookRefId is string && data.bookRefId.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerId', 'customerName', 'shippingAddress', 'phone', 'items', 'itemCount', 'totalAmount', 'currency', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'customerName', 'shippingAddress', 'phone', 'items', 'itemCount', 'totalAmount', 'currency', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 300
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is string && data.items[0].size() <= 200
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 100000
+        && data.currency is string && data.currency == 'USD'
+        && data.status in ['pending', 'confirmed', 'shipped', 'delivered']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'recipientRole', 'type', 'title', 'body',
+          'refId', 'actorId', 'actorName', 'actorPhoto', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUid', 'recipientRole', 'type', 'title', 'body',
+          'refId', 'actorId', 'actorName', 'actorPhoto', 'read', 'createdAt'
+        ])
+        && isValidId(data.recipientUid)
+        && data.recipientRole in ['admin', 'customer']
+        && data.type in ['order', 'chat', 'comment']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 400
+        && data.refId is string && data.refId.size() <= 128
+        && isValidId(data.actorId)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+        && data.actorPhoto is string && data.actorPhoto.size() <= 32000
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().role == 'customer' || (incoming().role == 'admin' && isAdmin()))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'favoriteGenre', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if request.query.limit <= 100;
+      allow create: if isAdmin()
+        && isValidId(bookId)
+        && isValidBook(incoming())
+        && incoming().id == bookId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(bookId)
+        && isValidBook(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(bookId);
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if resource.data.bookId is string && request.query.limit <= 50;
+      allow create: if isEmailVerified()
+        && isValidId(commentId)
+        && isValidComment(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(commentId)
+        && isValidComment(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid
+            && incoming().authorId == existing().authorId
+            && incoming().bookId == existing().bookId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'rating', 'authorName', 'authorPhoto', 'updatedAt'])
+          )
+        );
+      allow delete: if isEmailVerified()
+        && isValidId(commentId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /conversations/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (isOwner(customerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(customerId)
+        && isOwner(customerId)
+        && isValidConversation(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(customerId)
+        && isValidConversation(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(customerId) && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'customerPhoto', 'lastMessage', 'unreadByAdmin', 'unreadByCustomer', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'unreadByAdmin', 'unreadByCustomer', 'updatedAt']))
+        );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(customerId)
+          && isValidId(messageId)
+          && (isOwner(customerId) || isAdmin())
+          && exists(/databases/$(database)/documents/conversations/$(customerId));
+        allow list: if isSignedIn()
+          && (isOwner(customerId) || isAdmin())
+          && request.query.limit <= 100
+          && exists(/databases/$(database)/documents/conversations/$(customerId));
+        allow create: if isEmailVerified()
+          && isValidId(customerId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/conversations/$(customerId))
+          && (
+            (isOwner(customerId) && incoming().senderRole == 'customer') ||
+            (isAdmin() && incoming().senderRole == 'admin')
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && isAdmin()
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'delivered' || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn()
+        && isValidId(notificationId)
+        && (
+          (existing().recipientRole == 'admin' && isAdmin()) ||
+          (existing().recipientRole == 'customer' && existing().recipientUid == request.auth.uid)
+        );
+      allow list: if isSignedIn()
+        && (
+          (resource.data.recipientRole == 'admin' && isAdmin()) ||
+          (resource.data.recipientRole == 'customer' && resource.data.recipientUid == request.auth.uid)
+        );
+      allow create: if isEmailVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && (
+          (incoming().recipientRole == 'admin' && incoming().recipientUid == 'ADMIN') ||
+          (incoming().recipientRole == 'customer' && isAdmin())
+        );
+      allow update: if isEmailVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && (
+          (existing().recipientRole == 'admin' && isAdmin()) ||
+          (existing().recipientRole == 'customer' && existing().recipientUid == request.auth.uid)
+        )
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().recipientRole == existing().recipientRole
+        && incoming().type == existing().type
+        && incoming().actorId == existing().actorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().read == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isEmailVerified()
+        && isValidId(notificationId)
+        && (
+          (existing().recipientRole == 'admin' && isAdmin()) ||
+          (existing().recipientRole == 'customer' && existing().recipientUid == request.auth.uid)
+        );
+    }
+  }
+}

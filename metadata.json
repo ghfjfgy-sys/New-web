@@ -1,0 +1,6 @@
+{
+  "name": "دار المدار | Al-Madar 3D Literary Atelier",
+  "description": "معرض ومتجر كتب ثلاثي الأبعاد تفاعلي مع مستشار ذكاء اصطناعي بالتفكير العميق، ومجتمع قراء، وملفات شخصية، ودردشة خاصة مباشرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

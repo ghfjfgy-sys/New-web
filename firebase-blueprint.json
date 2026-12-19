@@ -1,0 +1,486 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private authenticated customer or owner-admin account containing email and role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "role", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "PII-free public reader profile displayed next to book reviews.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32000
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "favoriteGenre": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "bio", "favoriteGenre", "updatedAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "Storefront book published exclusively by the store admin (nasmeimad@gmail.com).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleAr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "authorAr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorEn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["فلسفة وعلوم", "عمارة وتصميم", "أدب وتاريخ", "ذكاء اصطناعي"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "isbn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "bindingLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220000
+        },
+        "synopsisAr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "excerptAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "chapters": {
+          "type": "array"
+        },
+        "palette": {
+          "type": "object"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "titleAr",
+        "titleEn",
+        "authorAr",
+        "authorEn",
+        "category",
+        "price",
+        "pages",
+        "year",
+        "isbn",
+        "bindingLabel",
+        "coverImage",
+        "synopsisAr",
+        "excerptAr",
+        "chapters",
+        "palette",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Reader review and star rating for a specific book in the catalog.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorPhoto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32000
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["customer", "admin"]
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["bookId", "authorId", "authorName", "authorPhoto", "rating", "body", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Private 1-on-1 direct support thread between a customer and the bookstore owner.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "customerPhoto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32000
+        },
+        "lastMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "unreadByAdmin": {
+          "type": "boolean"
+        },
+        "unreadByCustomer": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["customerId", "customerName", "customerPhoto", "lastMessage", "unreadByAdmin", "unreadByCustomer", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual encrypted-in-transit message inside a private customer-owner thread.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "admin"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "bookRefId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "senderName", "senderRole", "text", "bookRefId", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Bookstore checkout order tied to an authenticated customer.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shippingAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "items": {
+          "type": "array"
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "shipped", "delivered"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["customerId", "customerName", "shippingAddress", "phone", "items", "itemCount", "totalAmount", "currency", "status", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time bell notifications for store owner (orders, chats, reviews) and customers (owner replies, order status).",
+      "type": "object",
+      "properties": {
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientRole": {
+          "type": "string",
+          "enum": ["admin", "customer"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["order", "chat", "comment"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "refId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorPhoto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32000
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recipientUid",
+        "recipientRole",
+        "type",
+        "title",
+        "body",
+        "refId",
+        "actorId",
+        "actorName",
+        "actorPhoto",
+        "read",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private authenticated user accounts containing email and role."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public reader display names, avatars, and literary bios."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Published bookstore catalog items managed exclusively by the store admin."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Book reviews and ratings submitted by verified users."
+    },
+    "/conversations/{customerId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private direct chat threads between individual customers and the store owner."
+    },
+    "/conversations/{customerId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a private customer-owner chat thread."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Bookstore purchase orders placed by authenticated customers."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Real-time bell notifications for admin and customers."
+    }
+  }
+}
