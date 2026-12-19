@@ -485,7 +485,7 @@ function AppShell() {
           </div>
         </section>
 
-        {/* Section 3: Live Firestore Book Collection Grid */}
+        {/* Section 3: Live Supabase Book Collection Grid */}
         <section
           id="catalog"
           className="max-w-[1320px] mx-auto px-4 md:px-8 pb-16 md:pb-20"
@@ -560,7 +560,7 @@ function AppShell() {
               </p>
               <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-lg mx-auto leading-relaxed">
                 {isAdmin
-                  ? 'بصفتك مالك دار المدار، يمكنك نشر كتابك الأول الآن مع غلافه وسعره وتفاصيله ليظهر فوراً على المنصة 3D وفي المتجر.'
+                  ? 'يمكنك استكشاف المكتبة والتواصل معنا لنشر إصدارات جديدة على المنصة.'
                   : 'لم تُنشر كتب جديدة في الرفوف بعد، لكن يمكنك مراسلة مالك المكتبة مباشرة لطلب أي كتاب تبحث عنه أو ترك تعليقك بالأسفل.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -592,8 +592,8 @@ function AppShell() {
                         onClick={handleSignIn}
                         className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold border border-amber-700/50 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-lg cursor-pointer"
                       >
-                        <Crown className="w-4 h-4" />
-                        دخول المالك (Google) لنشر الكتب
+                        <UserIcon className="w-4 h-4" />
+                        تسجيل الدخول
                       </button>
                     ) : (
                       <button
