@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
 import {
   BookPlus,
   Brain,
-  Crown,
   MessageSquare,
   Moon,
   Search,
@@ -26,11 +24,11 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { StorefrontLounge } from './components/StorefrontLounge';
 import { HERO_GALLERY_IMAGE } from './data/books';
 import {
-  auth,
-  signInWithGoogle,
+  signInWithEmail,
   signOutAccount,
+  supabase,
   testConnection,
-} from './lib/firebase';
+} from './lib/supabase';
 import {
   deleteAdminBook,
   subscribeToBooks,
@@ -93,14 +91,11 @@ function AppShell() {
       setBooks(list);
       setBooksLoaded(true);
     });
-    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
-        try {
-          const synced = await syncAuthenticatedUser(fbUser);
-          setUser(synced);
-        } catch (err) {
-          console.error('Failed to sync authenticated user:', err);
-        }
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        void syncAuthenticatedUser(session.user)
+          .then(setUser)
+          .catch((err) => console.error('Failed to sync authenticated user:', err));
       } else {
         setUser(null);
         setNotifications([]);
@@ -109,7 +104,7 @@ function AppShell() {
     });
     return () => {
       unsubBooks();
-      unsubAuth();
+      authListener.subscription.unsubscribe();
     };
   }, []);
 
@@ -147,29 +142,14 @@ function AppShell() {
 
   const handleSignIn = async () => {
     setAuthError('');
+    const email = window.prompt('أدخل بريدك الإلكتروني لإرسال رابط تسجيل دخول آمن:');
+    if (!email) return;
     try {
-      const cred = await signInWithGoogle();
-      if (cred.user) {
-        const synced = await syncAuthenticatedUser(cred.user);
-        setUser(synced);
-      }
+      await signInWithEmail(email);
+      setAuthError('أرسلنا رابط تسجيل الدخول إلى بريدك. افتح الرسالة لإكمال الدخول.');
     } catch (err: unknown) {
-      const code =
-        err && typeof err === 'object' && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      if (code === 'auth/popup-blocked') {
-        setAuthError(
-          'المتصفح منع نافذة تسجيل دخول Google. اسمح بالنوافذ المنبثقة أو افتح التطبيق في تبويب مستقل ثم أعد المحاولة.',
-        );
-      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setAuthError(
-          err instanceof Error
-            ? `تعذر إتمام تسجيل الدخول: ${err.message}`
-            : 'تعذر تسجيل الدخول بحساب Google.',
-        );
-      }
-      console.error('Google Sign-In failed:', err);
+      setAuthError(err instanceof Error ? err.message : 'تعذر إرسال رابط تسجيل الدخول.');
+      console.error('Email sign-in failed:', err);
     }
   };
 
@@ -347,25 +327,18 @@ function AppShell() {
                 setProfileInitialTab('profile');
                 setIsProfileOpen(true);
               }}
-              className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isAdmin
-                  ? 'bg-amber-900 text-amber-50 border border-amber-500/70 shadow-sm hover:bg-amber-800'
-                  : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-amber-800 dark:hover:bg-amber-400'
-              }`}
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-amber-800 dark:hover:bg-amber-400`}
             >
               {authReady && user?.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={user.displayName}
                   referrerPolicy="no-referrer"
-                  className={`w-4 h-4 rounded-full object-cover ${
-                    isAdmin ? 'ring-1 ring-amber-300' : ''
-                  }`}
+                  className="w-4 h-4 rounded-full object-cover"
                 />
               ) : (
                 <UserIcon className="w-3.5 h-3.5" />
               )}
-              {isAdmin && <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
               <span className="max-w-[74px] sm:max-w-[110px] truncate">
                 {user ? user.displayName : 'تسجيل الدخول'}
               </span>
@@ -373,45 +346,6 @@ function AppShell() {
           </div>
         </div>
       </header>
-
-      {/* Owner-Admin Command Strip (Only visible to verified nasmeimad@gmail.com) */}
-      {isAdmin && (
-        <div className="bg-amber-950 text-amber-50 border-b border-amber-800/60">
-          <div className="max-w-[1320px] mx-auto px-3.5 sm:px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
-              <Crown className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>أهلاً بك، المشرف العام ومالك دار المدار</span>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={handleOpenNewBook}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition-colors cursor-pointer"
-              >
-                <BookPlus className="w-3.5 h-3.5" />
-                إضافة ونشر كتاب
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileInitialTab('orders');
-                  setIsProfileOpen(true);
-                }}
-                className="px-3 py-1.5 text-xs font-medium bg-amber-900/70 hover:bg-amber-800 border border-amber-700/60 rounded-lg cursor-pointer"
-              >
-                إدارة الطلبات
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsChatOpen(true)}
-                className="px-3 py-1.5 text-xs font-medium bg-amber-900/70 hover:bg-amber-800 border border-amber-700/60 rounded-lg cursor-pointer"
-              >
-                رسائل العملاء
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Non-blocking Auth Warning if Popup Blocked */}
       {authError && (
